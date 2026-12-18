@@ -1,5 +1,14 @@
 import * as approvalService from './approval.service.js';
 
+export const getApprovals = async (req, res, next) => {
+    try {
+        const result = await approvalService.getApprovals(req.query);
+        res.json({ success: true, data: result });
+    } catch (error) {
+        next(error);
+    }
+};
+
 export const createApproval = async (req, res, next) => {
     try {
         const result = await approvalService.createApproval(req.body);

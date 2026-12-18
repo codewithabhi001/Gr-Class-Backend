@@ -18,6 +18,13 @@ export const getCertificates = async (req, res, next) => {
     } catch (error) { next(error); }
 };
 
+export const getExpiringCertificates = async (req, res, next) => {
+    try {
+        const result = await certService.getExpiringCertificates(req.query, req.user);
+        res.json({ success: true, message: 'Expiring certificates fetched successfully', data: result });
+    } catch (error) { next(error); }
+};
+
 export const getCertificatesByVessel = async (req, res, next) => {
     try {
         const certs = await certService.getCertificatesByVessel(req.params.vesselId, req.user);

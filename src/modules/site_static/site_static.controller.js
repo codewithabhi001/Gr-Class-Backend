@@ -146,3 +146,45 @@ export const createContent = async (req, res, next) => {
         next(error);
     }
 };
+
+export const listAllContent = async (req, res, next) => {
+    try {
+        const records = await db.SiteStaticContent.findAll({
+            order: [['key', 'ASC']],
+            useReplica: true
+        });
+        res.status(200).json({ success: true, data: records });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const getByKey = async (req, res, next) => {
+    try {
+        const rawKey = req.params.key;
+        const normalizedKey = rawKey === 'terms-and-conditions' ? 'terms-compliance' : rawKey;
+        const record = await getContentByKey(normalizedKey);
+        if (!record) {
+            return res.status(404).json({ success: false, message: `Static content for key '${rawKey}' not found.` });
+        }
+        const data = await fileAccessService.resolveEntity(record);
+        res.status(200).json({ success: true, data });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const deleteContent = async (req, res, next) => {
+    try {
+        const { key } = req.params;
+        const record = await getContentByKey(key);
+        if (!record) {
+            return res.status(404).json({ success: false, message: `Static content for key '${key}' not found.` });
+        }
+        await record.destroy();
+        await cache.del(getCacheKey(key));
+        res.status(200).json({ success: true, message: 'Content deleted successfully.' });
+    } catch (error) {
+        next(error);
+    }
+};

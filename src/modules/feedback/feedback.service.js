@@ -13,8 +13,11 @@ export const submitFeedback = async (data, userId, clientId) => {
 
     if (!job) throw { statusCode: 404, message: 'Job not found' };
 
-    if (clientId && job.Vessel.client_id !== clientId) {
-        throw { statusCode: 403, message: 'Unauthorized to provide feedback for this job' };
+    if (clientId) {
+        const ownerClientId = job.Vessel ? job.Vessel.client_id : job.client_id;
+        if (ownerClientId !== clientId) {
+            throw { statusCode: 403, message: 'Unauthorized to provide feedback for this job' };
+        }
     }
 
     // Feedback is allowed only after the job is certified (finalized)
@@ -33,7 +36,7 @@ export const submitFeedback = async (data, userId, clientId) => {
     });
 
     if (feedback.rating < 3) {
-        notificationService.notifyRoles(['GM', 'ADMIN'], 'Customer Dissatisfaction Alert', `Low rating (${feedback.rating}/5) received for Job ${job.job_number || job.id}.`);
+        notificationService.notifyRoles(['GM', 'ADMIN'], 'Customer Dissatisfaction Alert', `Low rating (${feedback.rating}/5) received for Job ${job.job_request_number || job.id}.`);
     }
 
     return feedback;

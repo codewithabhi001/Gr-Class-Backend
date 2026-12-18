@@ -284,10 +284,10 @@ export const validateUserEntityAccess = async (user, entityType, entityId) => {
             return !!vessel;
         } else if (entityType === 'JOB') {
             const job = await JobRequest.findByPk(entityId, { include: [{ model: Vessel, attributes: ['client_id'] }] });
-            return job && job.Vessel.client_id === user.client_id;
+            return !!(job && (job.Vessel ? job.Vessel.client_id === user.client_id : job.client_id === user.client_id));
         } else if (entityType === 'CERTIFICATE') {
             const cert = await Certificate.findByPk(entityId, { include: [{ model: Vessel, attributes: ['client_id'] }] });
-            return cert && cert.Vessel.client_id === user.client_id;
+            return !!(cert && (cert.Vessel ? cert.Vessel.client_id === user.client_id : cert.client_id === user.client_id));
         }
     }
 

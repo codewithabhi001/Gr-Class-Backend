@@ -57,10 +57,13 @@ export const getTickets = async (query, user) => {
 
     const result = await SupportTicket.findAndCountAll({
         where,
-        attributes: ['id', 'ticket_number', 'subject', 'priority', 'status', 'category', 'user_id', 'created_at'],
+        attributes: ['id', 'ticket_number', 'subject', 'description', 'priority', 'status', 'category', 'user_id', 'resolved_at', 'resolved_by', 'created_at', 'updated_at'],
         limit: Math.max(1, parseInt(limit, 10)),
         offset: (Math.max(1, parseInt(page, 10)) - 1) * Math.max(1, parseInt(limit, 10)),
-        include: [{ model: User, as: 'Creator', attributes: ['name', 'email'] }],
+        include: [
+            { model: User, as: 'Creator', attributes: ['name', 'email'] },
+            { model: User, as: 'Resolver', attributes: ['id', 'name', 'email'], required: false }
+        ],
         order: [['createdAt', 'DESC']],
         useReplica: true
     });
@@ -72,7 +75,12 @@ export const getTickets = async (query, user) => {
 };
 
 export const getTicketById = async (id, user) => {
-    const ticket = await SupportTicket.findByPk(id, { include: [{ model: User, as: 'Creator', attributes: ['name', 'email'] }] });
+    const ticket = await SupportTicket.findByPk(id, {
+        include: [
+            { model: User, as: 'Creator', attributes: ['name', 'email'] },
+            { model: User, as: 'Resolver', attributes: ['id', 'name', 'email'], required: false }
+        ]
+    });
     if (!ticket) throw { statusCode: 404, message: 'Ticket not found' };
 
     if (user.role !== 'ADMIN' && user.role !== 'GM' && ticket.user_id !== user.id) {

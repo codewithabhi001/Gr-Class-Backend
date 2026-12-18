@@ -122,3 +122,31 @@ export const updateAppConfig = async (req, res, next) => {
         res.json({ success: true, data: result });
     } catch (e) { next(e); }
 };
+
+export const getSystemSettings = async (req, res, next) => {
+    try {
+        const result = await systemService.getJsonSetting('system_settings', {});
+        res.json({ success: true, data: result });
+    } catch (e) { next(e); }
+};
+
+export const updateSystemSettings = async (req, res, next) => {
+    try {
+        const result = await systemService.setJsonSetting('system_settings', req.body || {});
+        res.json({ success: true, data: result });
+    } catch (e) { next(e); }
+};
+
+export const getSystemConfig = async (req, res, next) => {
+    try {
+        const result = await systemService.getJsonSetting('system_config', {});
+        res.json({ success: true, data: result });
+    } catch (e) { next(e); }
+};
+
+export const updateSystemConfig = async (req, res, next) => {
+    try {
+        const result = await systemService.setJsonSetting('system_config', req.body || {});
+        res.json({ success: true, data: result });
+    } catch (e) { next(e); }
+};

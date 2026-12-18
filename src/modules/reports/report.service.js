@@ -8,6 +8,7 @@ import JSZip from 'jszip';
 import { fileURLToPath } from 'url';
 import { generateSurveyStatusReport, generateSampleReport, hydrateSavedSurveyStatusReport } from './templates/survey-status-report.template.js';
 import QRCode from 'qrcode';
+import { resolveEntity } from '../../services/fileAccess.service.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const { Certificate, CertificateTemplate, CertificateType, NonConformity, Payment, Survey, JobRequest, Vessel } = db;
@@ -50,7 +51,7 @@ const fetchCertificates = async (filters = {}) => {
         ],
         useReplica: true
     });
-    return certificates;
+    return await resolveEntity(certificates);
 };
 
 export const getCertificateReport = async (filters = {}) => {
@@ -104,12 +105,27 @@ export const getSurveyorPerformanceReport = async (filters = {}) => {
             performance[surveyorId] = {
                 surveyor: survey.User,
                 total_surveys: 0,
-                avg_completion_time: 0
+                avg_completion_time: 0,
+                _total_days: 0,
+                _timed_count: 0
             };
         }
         performance[surveyorId].total_surveys++;
+        const start = survey.started_at || survey.created_at || survey.createdAt;
+        const end = survey.finalized_at || survey.submitted_at;
+        if (start && end) {
+            const diffDays = (new Date(end) - new Date(start)) / (1000 * 60 * 60 * 24);
+            if (Number.isFinite(diffDays) && diffDays >= 0) {
+                performance[surveyorId]._total_days += diffDays;
+                performance[surveyorId]._timed_count++;
+            }
+        }
     });
-    return { performance: Object.values(performance) };
+    const list = Object.values(performance).map(({ _total_days, _timed_count, ...rest }) => ({
+        ...rest,
+        avg_completion_time: _timed_count > 0 ? Math.round((_total_days / _timed_count) * 10) / 10 : 0
+    }));
+    return { performance: list };
 };
 
 // Helper to fetch raw non‑conformity data
@@ -121,7 +137,11 @@ const fetchNonConformities = async (filters = {}) => {
 
     const ncs = await NonConformity.findAll({
         where,
-        include: [{ model: JobRequest, attributes: ['id', 'job_status', 'vessel_id'] }],
+        include: [{
+            model: JobRequest,
+            attributes: ['id', 'job_request_number', 'job_status', 'vessel_id'],
+            include: [{ model: Vessel, attributes: ['vessel_name'] }]
+        }],
         useReplica: true
     });
 
@@ -132,13 +152,21 @@ const fetchNonConformities = async (filters = {}) => {
         open_count: 0
     };
 
-    ncs.forEach(nc => {
-        stats.by_severity[nc.severity] = (stats.by_severity[nc.severity] || 0) + 1;
-        stats.by_status[nc.status] = (stats.by_status[nc.status] || 0) + 1;
-        if (nc.status === 'OPEN') stats.open_count++;
+    const enrichedNcs = ncs.map(nc => {
+        const plain = typeof nc.get === 'function' ? nc.get({ plain: true }) : { ...nc };
+        stats.by_severity[plain.severity] = (stats.by_severity[plain.severity] || 0) + 1;
+        stats.by_status[plain.status] = (stats.by_status[plain.status] || 0) + 1;
+        if (plain.status === 'OPEN') stats.open_count++;
+        return {
+            ...plain,
+            job_request_number: plain.JobRequest?.job_request_number || null,
+            vessel_name: plain.JobRequest
+                ? (plain.JobRequest.vessel_id == null ? 'Company Wide' : (plain.JobRequest.Vessel?.vessel_name || null))
+                : null,
+        };
     });
 
-    return { non_conformities: ncs, stats };
+    return { non_conformities: enrichedNcs, stats };
 };
 
 export const getNonConformityReport = async (filters = {}) => {
@@ -174,7 +202,7 @@ export const getFinancialReport = async (filters = {}) => {
 
         if (payment.payment_status === 'PAID') {
             stats.total_paid += amount;
-        } else {
+        } else if (['UNPAID', 'PARTIALLY_PAID', 'ON_HOLD'].includes(payment.payment_status)) {
             stats.total_pending += amount;
         }
 

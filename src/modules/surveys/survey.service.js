@@ -729,7 +729,7 @@ const generateSurveyReportPdf = async (survey, user) => {
     const jc = await db.JobCertificate.findByPk(survey.job_certificate_id, {
         include: [
             { 
-                model: db.JobRequest, as: 'JobRequest',
+                model: db.JobRequest,
                 include: [
                     { model: db.Vessel, include: [{ model: db.FlagAdministration, as: 'FlagAdministration' }] },
                     { model: db.User, as: 'requester', attributes: ['name', 'email'] }
@@ -973,7 +973,6 @@ export const getTimeline = async (id, user) => {
         include: [
             {
                 model: db.SurveyStatusHistory,
-                as: 'SurveyStatusHistories',
                 attributes: ['id', 'survey_id', 'previous_status', 'new_status', 'changed_by', 'reason', 'submission_iteration', 'createdAt']
             },
             {
@@ -981,7 +980,7 @@ export const getTimeline = async (id, user) => {
                 include: [{ model: db.CertificateType, attributes: ['id', 'name'] }]
             }
         ],
-        order: [[{ model: db.SurveyStatusHistory, as: 'SurveyStatusHistories' }, 'created_at', 'ASC']]
+        order: [[{ model: db.SurveyStatusHistory }, 'created_at', 'ASC']]
     });
     return { job_id: id, gps_trace: gps, survey_details: await fileAccessService.resolveEntity(surveys, { id: user?.id }) };
 };

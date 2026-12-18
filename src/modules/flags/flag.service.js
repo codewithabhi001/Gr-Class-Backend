@@ -17,7 +17,14 @@ export const getFlags = async (search) => {
     const { Op } = db.Sequelize;
     const where = {};
     if (search) {
-        where.flag_state_name = { [Op.like]: `%${search}%` };
+        const q = String(search).trim();
+        if (q) {
+            where[Op.or] = [
+                { flag_state_name: { [Op.like]: `%${q}%` } },
+                { country: { [Op.like]: `%${q}%` } },
+                { authority_name: { [Op.like]: `%${q}%` } }
+            ];
+        }
     }
     const list = await FlagAdministration.findAll({
         where,

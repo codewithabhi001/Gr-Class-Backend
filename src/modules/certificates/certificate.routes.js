@@ -28,6 +28,9 @@ router.post('/types/:id/required-documents', authorizeRoles('ADMIN', 'TM'), vali
 router.put('/types/:id/required-documents/:docId', authorizeRoles('ADMIN', 'TM'), validate(schemas.updateCertificateTypeRequiredDocument), certController.updateCertificateTypeRequiredDocument);
 router.delete('/types/:id/required-documents/:docId', authorizeRoles('ADMIN', 'TM'), certController.deleteCertificateTypeRequiredDocument);
 
+// List expiring certificates (must stay above /:id)
+router.get('/expiring', authorizeRoles('CLIENT', 'ADMIN', 'GM', 'TM', 'TO'), certController.getExpiringCertificates);
+
 // List all certificates
 router.get('/', authorizeRoles('CLIENT', 'ADMIN', 'GM', 'TM', 'TO'), certController.getCertificates);
 // Get internal/external upload signed URL

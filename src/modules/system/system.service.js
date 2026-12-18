@@ -361,3 +361,21 @@ export const updateAppConfig = async (config) => {
     });
     return config;
 };
+
+export const getJsonSetting = async (key, defaultValue = {}) => {
+    const setting = await db.SystemSetting.findByPk(key, { useMaster: true });
+    if (!setting?.value) return defaultValue;
+    try {
+        return JSON.parse(setting.value);
+    } catch {
+        return defaultValue;
+    }
+};
+
+export const setJsonSetting = async (key, value) => {
+    await db.SystemSetting.upsert({
+        key,
+        value: JSON.stringify(value)
+    });
+    return value;
+};

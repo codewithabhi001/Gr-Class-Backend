@@ -6,6 +6,6 @@ import * as dashboardController from './dashboard.controller.js';
 const router = express.Router();
 router.use(authenticate);
 
-router.get('/', authorizeRoles('ADMIN', 'GM', 'TM', 'TO', 'SURVEYOR', 'CLIENT'), dashboardController.getDashboard);
+router.get('/', authorizeRoles('ADMIN', 'GM', 'TM', 'TO', 'SURVEYOR', 'CLIENT', 'ACCOUNTANT'), dashboardController.getDashboard);
 
 export default router;

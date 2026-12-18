@@ -133,14 +133,14 @@ const getOperationalStats = async () => {
         }),
         SurveyorApplication.findAll({
             limit: 5,
-            attributes: ['id', 'full_name', 'email', 'phone', 'status', 'created_at'],
+            attributes: ['id', 'full_name', 'email', 'phone', 'qualification', 'status', 'created_at'],
             order: [['createdAt', 'DESC']],
             useReplica: true
         }),
         Survey.findAll({
             limit: 5,
             order: [['createdAt', 'DESC']],
-            attributes: ['id', 'job_certificate_id', 'survey_status', 'submitted_at', 'created_at'],
+            attributes: ['id', 'job_certificate_id', 'survey_status', 'submitted_at', 'created_at', 'updated_at'],
             include: [
                 {
                     model: JobCertificate,
@@ -165,7 +165,7 @@ const getOperationalStats = async () => {
         }),
         WebsiteContact.findAll({
             limit: 5,
-            attributes: ['id', 'full_name', 'company', 'corporate_email', 'status', 'created_at'],
+            attributes: ['id', 'full_name', 'company', 'corporate_email', 'subject', 'status', 'created_at'],
             order: [['createdAt', 'DESC']],
             useReplica: true
         }),
@@ -274,7 +274,7 @@ const getOperationalStats = async () => {
                 name: c.CertificateType?.name || c.certificate_number || c.certificate_name,
             certificate_number: c.certificate_number,
                 status: c.status,
-                issued_at: c.issued_date || c.createdAt
+                issued_at: c.issue_date || c.issued_at || c.created_at || c.createdAt
             })),
             survey_applications: recentSurveyApplications.map(a => ({
                 id: a.id,
@@ -291,7 +291,7 @@ const getOperationalStats = async () => {
                     : (s.JobCertificate?.JobRequest?.Vessel?.vessel_name ?? s.JobRequest?.Vessel?.vessel_name ?? null),
                 surveyor: s.User?.name,
                 status: s.survey_status,
-                updated_at: s.updatedAt
+                updated_at: s.updated_at || s.updatedAt
             })),
             non_conformities: recentNCs.map(n => ({
                 id: n.id,
@@ -302,7 +302,7 @@ const getOperationalStats = async () => {
             })),
             enquiries: recentEnquiries.map(e => ({
                 id: e.id,
-                name: e.name,
+                name: e.full_name,
                 subject: e.subject,
                 status: e.status,
                 created_at: e.createdAt
@@ -797,7 +797,7 @@ export const getClientDashboard = async (clientId) => {
         jobs_count: jobs.length,
         jobs_by_status: jobsByStatus,
         total_surveys: surveys.length,
-        completed_surveys: surveys.filter(s => s.survey_status === 'COMPLETED' || s.survey_status === 'CERTIFIED').length,
+        completed_surveys: surveys.filter(s => s.survey_status === 'FINALIZED').length,
         expiring_soon: certificates.filter(c => {
             const expiry = new Date(c.expiry_date);
             const today = new Date();

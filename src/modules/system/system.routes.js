@@ -21,6 +21,10 @@ router.use(authenticate);
 router.post('/maintenance', authorizeRoles('ADMIN'), validate(schemas.updateMaintenanceMode), systemController.updateMaintenanceMode);
 router.get('/app-config', authorizeRoles('ADMIN'), systemController.getAppConfig);
 router.post('/app-config', authorizeRoles('ADMIN'), validate(schemas.updateMobileAppConfig), systemController.updateAppConfig);
+router.get('/settings', authorizeRoles('ADMIN'), systemController.getSystemSettings);
+router.put('/settings', authorizeRoles('ADMIN'), systemController.updateSystemSettings);
+router.get('/config', authorizeRoles('ADMIN'), systemController.getSystemConfig);
+router.put('/config', authorizeRoles('ADMIN'), systemController.updateSystemConfig);
 
 // Admin / Ops Only
 router.get('/metrics', authorizeRoles('ADMIN'), systemController.getMetrics);

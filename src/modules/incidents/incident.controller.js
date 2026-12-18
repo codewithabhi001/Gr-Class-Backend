@@ -3,7 +3,10 @@ import * as incidentService from './incident.service.js';
 const getScopeFilters = (user) => {
     const scopeFilters = {};
     if (user.role === 'CLIENT') {
-        scopeFilters.reported_by = user.id; // Or scope by vessel client_id if needed
+        scopeFilters.reported_by = user.id;
+        if (user.client_id) {
+            scopeFilters._client_id = user.client_id;
+        }
     }
     return scopeFilters;
 };

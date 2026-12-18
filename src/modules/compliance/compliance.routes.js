@@ -6,6 +6,7 @@ import { hasRole } from '../../middlewares/rbac.middleware.js';
 const router = express.Router();
 router.use(authenticate);
 
+router.get('/', hasRole('ADMIN'), complianceController.listCompliance);
 router.get('/export/:id', hasRole('ADMIN', 'CLIENT'), complianceController.exportData);
 router.post('/anonymize/:id', hasRole('ADMIN'), complianceController.anonymize);
 

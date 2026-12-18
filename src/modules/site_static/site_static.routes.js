@@ -14,9 +14,14 @@ router.get('/terms-compliance', siteStaticController.getTerms);
 router.get('/terms-and-conditions', siteStaticController.getTerms); // Support alias
 router.get('/about-us', siteStaticController.getAboutUs);
 
-// Admin Write Endpoints
+// Admin Read/Write Endpoints
+router.get('/admin', authenticate, authorizeRoles('ADMIN'), siteStaticController.listAllContent);
 router.put('/admin/:key', authenticate, authorizeRoles('ADMIN'), validate(schemas.updateSiteStaticContent), siteStaticController.updateContent);
 router.post('/admin', authenticate, authorizeRoles('ADMIN'), validate(schemas.createSiteStaticContent), siteStaticController.createContent);
+router.delete('/admin/:key', authenticate, authorizeRoles('ADMIN'), siteStaticController.deleteContent);
+
+// Generic public lookup by key (e.g. /website/static-content/:key)
+router.get('/:key', siteStaticController.getByKey);
 
 export default router;
 

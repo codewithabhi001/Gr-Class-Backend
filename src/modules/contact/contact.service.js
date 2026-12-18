@@ -92,6 +92,7 @@ export const getAllEnquiries = async (query) => {
         status,
         source_page,
         q,
+        search,
         from_date,
         to_date,
     } = query;
@@ -101,12 +102,14 @@ export const getAllEnquiries = async (query) => {
     if (status) where.status = status;
     if (source_page) where.source_page = source_page;
 
-    if (q) {
+    const searchTerm = (q || search || '').trim();
+    if (searchTerm) {
         where[Op.or] = [
-            { full_name: { [Op.like]: `%${q}%` } },
-            { corporate_email: { [Op.like]: `%${q}%` } },
-            { company: { [Op.like]: `%${q}%` } },
-            { message: { [Op.like]: `%${q}%` } },
+            { full_name: { [Op.like]: `%${searchTerm}%` } },
+            { corporate_email: { [Op.like]: `%${searchTerm}%` } },
+            { company: { [Op.like]: `%${searchTerm}%` } },
+            { subject: { [Op.like]: `%${searchTerm}%` } },
+            { message: { [Op.like]: `%${searchTerm}%` } },
         ];
     }
 
@@ -128,6 +131,7 @@ export const getAllEnquiries = async (query) => {
             'corporate_email',
             'phone',
             'subject',
+            'message',
             'source_page',
             'status',
             'internal_note',

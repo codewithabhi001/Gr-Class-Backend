@@ -2103,3 +2103,37 @@ export const verifyCertificate = async (certificateNumber) => {
         pdf_url: pdfUrl
     };
 };
+
+export const getExpiringCertificates = async (query = {}, user = null) => {
+    const days = Math.max(1, Math.min(365, parseInt(query.days, 10) || 30));
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const future = new Date(today);
+    future.setDate(future.getDate() + days);
+
+    const scopeWhere = await buildCertificateScopeWhere(user, { JobRequest, Vessel });
+    const rows = await Certificate.findAll({
+        where: {
+            ...scopeWhere,
+            status: { [Op.in]: ['VALID', 'ISSUED'] },
+            expiry_date: {
+                [Op.between]: [today.toISOString().slice(0, 10), future.toISOString().slice(0, 10)]
+            }
+        },
+        include: [
+            { model: Vessel, attributes: ['id', 'vessel_name', 'imo_number'] },
+            { model: CertificateType, attributes: ['id', 'name'] },
+        ],
+        order: [['expiry_date', 'ASC']],
+        useReplica: true,
+    });
+
+    const plainRows = rows.map(flatCertificateListRow);
+    return {
+        count: plainRows.length,
+        days,
+        rows: plainRows,
+        certificates: plainRows,
+        expirations: plainRows,
+    };
+};

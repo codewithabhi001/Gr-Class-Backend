@@ -1,4 +1,5 @@
 import db from '../../models/index.js';
+import { Op } from 'sequelize';
 import * as notificationService from '../../services/notification.service.js';
 import { NC_STATUSES } from '../../constants/statuses.js';
 import { buildFullStatusCounts } from '../../utils/statusCount.util.js';
@@ -36,19 +37,32 @@ export const closeNC = async (id, remarks) => {
 const NC_LIST_ATTRIBUTES = ['id', 'job_id', 'job_certificate_id', 'severity', 'status', 'created_at'];
 
 export const getNCs = async (query) => {
-    const { page = 1, limit = 10, job_id, job_certificate_id, status } = query;
+    const { page = 1, limit = 10, job_id, job_certificate_id, status, severity, search, q } = query;
     const where = {};
     if (job_id) where.job_id = job_id;
     if (job_certificate_id) where.job_certificate_id = job_certificate_id;
     if (status) where.status = status;
+    if (severity) where.severity = severity;
+    const searchTerm = (search || q || '').trim();
+    if (searchTerm) {
+        where[Op.or] = [
+            { description: { [Op.like]: `%${searchTerm}%` } },
+            { '$JobRequest.job_request_number$': { [Op.like]: `%${searchTerm}%` } },
+            { '$JobRequest.Vessel.vessel_name$': { [Op.like]: `%${searchTerm}%` } }
+        ];
+    }
+
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const pageLimit = Math.max(1, parseInt(limit, 10) || 10);
 
     const { count, rows } = await NonConformity.findAndCountAll({
         where,
         attributes: NC_LIST_ATTRIBUTES,
         include: NC_JOB_INCLUDE,
-        limit: parseInt(limit, 10),
-        offset: (parseInt(page, 10) - 1) * parseInt(limit, 10),
+        limit: pageLimit,
+        offset: (pageNum - 1) * pageLimit,
         order: [['createdAt', 'DESC']],
+        subQuery: false,
         useReplica: true
     });
 
@@ -59,17 +73,17 @@ export const getNCs = async (query) => {
         where: statusWhere,
         attributes: [
             ['status', 'status'],
-            [db.sequelize.fn('COUNT', db.sequelize.col('status')), 'count']
+            [db.sequelize.fn('COUNT', db.sequelize.col('NonConformity.status')), 'count']
         ],
-        group: ['status'],
+        include: searchTerm ? NC_JOB_INCLUDE : [],
+        group: ['NonConformity.status'],
         raw: true,
         useReplica: true
     });
 
-    const pageLimit = parseInt(limit, 10) || 10;
     return {
         total: count,
-        page: parseInt(page),
+        page: pageNum,
         limit: pageLimit,
         totalPages: Math.ceil(count / pageLimit),
         status_counts: buildFullStatusCounts(statusCounts, NC_STATUSES),

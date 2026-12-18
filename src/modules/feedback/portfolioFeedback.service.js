@@ -111,6 +111,7 @@ export const getClientFeedback = async (clientId) => {
             'rating',
             'designation',
             'company',
+            'is_visible',
             'created_at',
             'updated_at'
         ]
@@ -123,7 +124,7 @@ export const getClientFeedback = async (clientId) => {
 export const updateVisibility = async (id, isVisible) => {
     const feedback = await PortfolioFeedback.findByPk(id, { useMaster: true });
     if (!feedback) {
-        throw new Error('Feedback not found');
+        throw { statusCode: 404, message: 'Feedback not found' };
     }
     await feedback.update({ is_visible: isVisible });
     return feedback;

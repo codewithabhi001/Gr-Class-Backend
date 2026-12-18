@@ -6,6 +6,7 @@ import { authorizeRoles } from '../../middlewares/rbac.middleware.js';
 const router = express.Router();
 router.use(authenticate);
 
+router.get('/', authorizeRoles('ADMIN', 'GM', 'TM'), approvalController.getApprovals);
 router.post('/', authorizeRoles('ADMIN', 'GM', 'TM'), approvalController.createApproval);
 router.put('/:id/step', authorizeRoles('ADMIN', 'GM', 'TM'), approvalController.updateStep);
 
